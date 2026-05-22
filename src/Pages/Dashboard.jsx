@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation } from "react-router-dom";
 import {
@@ -6,15 +6,20 @@ import {
   Users,
   MessageCircle,
   Bell,
-  Video,
-  Image,
-  Smile
+  Video
 } from "lucide-react";
 
-const API_URL = "http://localhost:3000";
+const SERVER_URL = "http://localhost:3000";
+const API_URL = `${SERVER_URL}/user/api/v1`;
+const API = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+});
+
 const DEFAULT_USER = {
   _id: "",
-  username: "User",
+  firstname: "User",
+  lastname: "",
   bio: "",
   profilePicture: "",
   coverPicture: ""
@@ -29,43 +34,34 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [currentUser] = useState(initialUser);
   const profileImage = getImageUrl(currentUser.profilePicture);
+  const currentUserName = getUserName(currentUser);
 
-  const API = axios.create({
-    baseURL: API_URL,
-    withCredentials: true,
-  });
-
-  // load posts
-  useEffect(() => {
-    loadPosts();
-  }, []);
-
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     try {
-      setError("");
-      const res = await API.get("/getPost", {
-        params: currentUser._id ? { authorId: currentUser._id } : {},
-      });
-      setPosts([...res.data.postdata].reverse());
+      const res = await API.get("/all");
+      setPosts(res.data.posts || []);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load posts");
     }
-  };
+  }, []);
+
+  // load posts
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadPosts();
+  }, [loadPosts]);
 
   // create post
   const handleCreatePost = async () => {
     if (!caption && !image) return alert("Write something!");
 
     const formData = new FormData();
-    formData.append("caption", caption);
-    if (currentUser._id) formData.append("authorId", currentUser._id);
-    formData.append("authorName", currentUser.username);
-    formData.append("authorImage", currentUser.profilePicture);
+    formData.append("description", caption);
     if (image) formData.append("image", image);
 
     try {
       setError("");
-      await API.post("/postRegister", formData);
+      await API.post("/create", formData);
 
       setCaption("");
       setImage(null);
@@ -100,7 +96,7 @@ export default function Dashboard() {
           <Bell />
           <img
             src={profileImage}
-            alt={currentUser.username}
+            alt={currentUserName}
             className="w-10 h-10 rounded-full object-cover"
           />
         </div>
@@ -123,11 +119,11 @@ export default function Dashboard() {
               <div className="flex items-center gap-3">
                 <img
                   src={profileImage}
-                  alt={currentUser.username}
+                  alt={currentUserName}
                   className="w-12 h-12 rounded-full object-cover"
                 />
                 <div>
-                  <h2 className="font-semibold">{currentUser.username}</h2>
+                  <h2 className="font-semibold">{currentUserName}</h2>
                   <p className="text-sm text-gray-500">{currentUser.email}</p>
                 </div>
               </div>
@@ -157,13 +153,13 @@ export default function Dashboard() {
             <div className="flex gap-3">
               <img
                 src={profileImage}
-                alt={currentUser.username}
+                alt={currentUserName}
                 className="w-10 h-10 rounded-full object-cover"
               />
               <input
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder={`What's on your mind, ${currentUser.username}?`}
+                placeholder={`What's on your mind, ${currentUserName}?`}
                 className="bg-gray-100 flex-1 px-4 py-2 rounded-full outline-none"
               />
             </div>
@@ -214,8 +210,8 @@ function SidebarItem({ text }) {
 }
 
 function Post({ post, user }) {
-  const authorName = post.authorName || user.username;
-  const authorImage = post.authorImage || user.profilePicture;
+  const authorName = post.user ? getUserName(post.user) : getUserName(user);
+  const authorImage = post.user?.profilePicture || user.profilePicture;
 
   return (
     <div className="bg-white p-4 rounded-lg shadow">
@@ -231,11 +227,11 @@ function Post({ post, user }) {
         </div>
       </div>
 
-      <p className="mt-3">{post.caption}</p>
+      <p className="mt-3">{post.description}</p>
 
       {post.image && (
         <img
-          src={`${API_URL}/uploads/${post.image}`}
+          src={getImageUrl(post.image)}
           className="mt-3 rounded-lg"
         />
       )}
@@ -261,7 +257,12 @@ function Contact({ name }) {
 function getImageUrl(imagePath) {
   if (!imagePath) return "https://i.pravatar.cc/40";
   if (imagePath.startsWith("http")) return imagePath;
-  return `${API_URL}${imagePath.startsWith("/") ? imagePath : `/${imagePath}`}`;
+  return `${SERVER_URL}${imagePath.startsWith("/") ? imagePath : `/${imagePath}`}`;
+}
+
+function getUserName(user) {
+  const fullName = [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim();
+  return fullName || user?.username || "User";
 }
 
 function getStoredUser() {

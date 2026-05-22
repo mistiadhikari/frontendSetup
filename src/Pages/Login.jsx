@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
+
+const API_BASE_URL = "http://localhost:3000/user/api/v1";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -17,12 +19,12 @@ const Login = () => {
     e.preventDefault();
 
     try {
-      const res = await axios.post("http://localhost:3000/userLogin", form, {
+      const res = await axios.post(`${API_BASE_URL}/userLogin`, form, {
         withCredentials: true,
       });
 
-      localStorage.setItem("currentUser", JSON.stringify(res.data.userdata));
-      navigate("/dashboard", { state: { user: res.data.userdata } });
+      localStorage.setItem("currentUser", JSON.stringify(res.data.user));
+      navigate("/dashboard", { state: { user: res.data.user } });
     } catch (err) {
       alert(err.response?.data?.message || "Invalid email or password");
     }

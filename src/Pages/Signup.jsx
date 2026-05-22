@@ -1,17 +1,16 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from "react-hook-form";
 
+const API_BASE_URL = "http://localhost:3000/user/api/v1";
 
 const Signup = () => {
   const navigate = useNavigate();
 
 
   const [form, setForm] = useState({
-    username: "",
+    firstname: "",
+    lastname: "",
     email: "",
     password: "",
     bio: "",
@@ -32,7 +31,8 @@ const Signup = () => {
 
     try {
       const formData = new FormData();
-      formData.append("username", form.username);
+      formData.append("firstname", form.firstname);
+      formData.append("lastname", form.lastname);
       formData.append("email", form.email);
       formData.append("password", form.password);
       formData.append("bio", form.bio);
@@ -40,7 +40,7 @@ const Signup = () => {
       formData.append("coverPicture", form.coverPicture);
 
       const res = await axios.post(
-  "http://localhost:3000/userRegister",
+  `${API_BASE_URL}/userRegister`,
   formData,
   {
     withCredentials: true,
@@ -48,8 +48,8 @@ const Signup = () => {
 );
 
       alert(res.data.message);
-      localStorage.setItem("currentUser", JSON.stringify(res.data.userdata));
-      navigate("/dashboard", { state: { user: res.data.userdata } });
+      localStorage.setItem("currentUser", JSON.stringify(res.data.user));
+      navigate("/dashboard", { state: { user: res.data.user } });
 
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
@@ -67,13 +67,23 @@ const Signup = () => {
         <hr className="mb-4" />
 
         <form onSubmit={handleSubmit}>
-          <input
-            name="username"
-            placeholder="Username"
-            onChange={handleChange}
-            className="w-full p-3 border rounded mb-3"
-            required
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              name="firstname"
+              placeholder="First name"
+              onChange={handleChange}
+              className="w-full p-3 border rounded mb-3"
+              required
+            />
+
+            <input
+              name="lastname"
+              placeholder="Last name"
+              onChange={handleChange}
+              className="w-full p-3 border rounded mb-3"
+              required
+            />
+          </div>
 
           <input
             name="email"
